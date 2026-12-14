@@ -1,0 +1,79 @@
+import { BullModule } from '@nestjs/bullmq';
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AppController } from './app.controller';
+import { PrismaService } from './common/prisma.service';
+import { AuthController } from './modules/auth/auth.controller';
+import { AuthService } from './modules/auth/auth.service';
+import { JwtStrategy } from './modules/auth/jwt.strategy';
+import { RolesGuard } from './modules/auth/roles.guard';
+import { CompatibilityController } from './modules/compatibility/compatibility.controller';
+import { CompatibilityProcessor } from './modules/compatibility/compatibility.processor';
+import { CompatibilityService } from './modules/compatibility/compatibility.service';
+import { GarageController } from './modules/garage/garage.controller';
+import { CheckoutService } from './modules/orders/checkout.service';
+import { OrdersController } from './modules/orders/orders.controller';
+
+@Module({
+  imports: [
+    PassportModule.register({ defaultStrategy: 'jwt' }),
+    JwtModule.registerAsync({
+      useFactory: () => {
+        const secret = process.env.JWT_SECRET;
+        const isTest = process.env.NODE_ENV === 'test';
+        if (!secret || (!isTest && secret.length < 16)) {
+          throw new Error(
+            'JWT_SECRET es obligatorio y debe tener al menos 16 caracteres.',
+          );
+        }
+        return {
+          secret,
+          signOptions: {
+            expiresIn: (process.env.JWT_EXPIRES_IN || '7d') as any,
+          },
+        };
+      },
+    }),
+    BullModule.forRoot({
+      connection: {
+        host: process.env.REDIS_HOST || 'localhost',
+        port: Number(process.env.REDIS_PORT || 6379),
+        password: process.env.REDIS_PASSWORD || undefined,
+        maxRetriesPerRequest: null,
+      },
+    }),
+    BullModule.registerQueue({
+      name: 'compatibility-import',
+    }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60_000,
+        limit: 120,
+      },
+    ]),
+  ],
+  controllers: [
+    AppController,
+    AuthController,
+    OrdersController,
+    CompatibilityController,
+    GarageController,
+  ],
+  providers: [
+    PrismaService,
+    CompatibilityService,
+    CompatibilityProcessor,
+    CheckoutService,
+    AuthService,
+    JwtStrategy,
+    RolesGuard,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
+})
+export class AppModule {}

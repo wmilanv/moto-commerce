@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #080a0d;
+    color: #f8fafc;
+    overflow-x: clip;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #080a0d;
+    color: #f8fafc;
+    overflow-x: clip;
+  }
+}
+
+@keyframes motoShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.moto-image-shimmer {
+  background: linear-gradient(
+    90deg,
+    #11151b 0%,
+    #1b212b 45%,
+    #222a36 50%,
+    #1b212b 55%,
+    #11151b 100%
+  );
+  background-size: 200% 100%;
+  animation: motoShimmer 1.6s ease-in-out infinite;
+}

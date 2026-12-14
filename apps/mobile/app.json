@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "MotoCommerce",
+    "slug": "moto-commerce",
+    "version": "1.0.0",
+    "scheme": "motocommerce",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Necesitamos acceso a la camara para escanear codigos de barras de repuestos."
+      }
+    },
+    "android": {
+      "permissions": ["android.permission.CAMERA"]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permite a MotoCommerce escanear codigos de barras y etiquetas OEM."
+        }
+      ],
+      "expo-secure-store"
+    ]
+  }
+}

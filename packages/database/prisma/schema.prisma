@@ -1,0 +1,411 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearch", "postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pg_trgm, unaccent]
+}
+
+enum Role {
+  ADMIN
+  SELLER
+  CUSTOMER
+}
+
+enum ProductType {
+  MOTORCYCLE
+  SPARE_PART
+  ACCESSORY
+}
+
+enum ProductCondition {
+  NEW
+  USED
+  REFURBISHED
+}
+
+enum MotorcycleCategory {
+  SPORT
+  NAKED
+  ENDURO
+  TOURING
+  SCOOTER
+  AUTOMATIC
+  SEMIAUTOMATIC
+  CRUISER
+  ELECTRIC
+}
+
+enum PartOrigin {
+  OEM
+  AFTERMARKET
+  PERFORMANCE
+}
+
+enum OrderType {
+  DIRECT_PURCHASE
+  MOTORCYCLE_BOOKING
+  FINANCING_REQUEST
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PARTIALLY_PAID
+  PAID
+  PROCESSING
+  SHIPPED
+  READY_FOR_PICKUP
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  WOMPI
+  MERCADOPAGO
+  BANK_TRANSFER
+  CASH_ON_DELIVERY
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  VOIDED
+  ERROR
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  documentType String?
+  documentNum  String?
+  role         Role     @default(CUSTOMER)
+  isActive     Boolean  @default(true)
+  pushToken    String?
+
+  addresses   Address[]
+  garage      UserGarage[]
+  cart        Cart?
+  orders      Order[]
+  importJobs  ImportBatch[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+  @@index([documentNum])
+}
+
+model Address {
+  id            String  @id @default(uuid())
+  userId        String
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label         String
+  department    String
+  city          String
+  streetLine1   String
+  streetLine2   String?
+  postalCode    String?
+  receiverName  String
+  receiverPhone String
+  isDefault     Boolean @default(false)
+
+  orders Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model UserGarage {
+  id                String          @id @default(uuid())
+  userId            String
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  motorcycleModelId String
+  motorcycleModel   MotorcycleModel @relation(fields: [motorcycleModelId], references: [id], onDelete: Restrict)
+  year              Int
+  nickname          String?
+  plate             String?
+  currentMileage    Int?
+  isPrimary         Boolean         @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, motorcycleModelId, year, nickname])
+  @@index([userId])
+}
+
+model Brand {
+  id       String  @id @default(uuid())
+  name     String  @unique
+  slug     String  @unique
+  logoUrl  String?
+  isMoto   Boolean @default(true)
+  isPart   Boolean @default(true)
+  isActive Boolean @default(true)
+
+  motorcycleModels MotorcycleModel[]
+  products         Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model MotorcycleModel {
+  id           String             @id @default(uuid())
+  brandId      String
+  brand        Brand              @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  name         String
+  slug         String             @unique
+  yearFrom     Int
+  yearTo       Int?
+  displacement Int
+  category     MotorcycleCategory
+  imageUrl     String?
+  isActive     Boolean            @default(true)
+
+  compatibilities PartCompatibility[]
+  userGarages     UserGarage[]
+  motorcycleUnits Product[]           @relation("BaseMotorcycleModel")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([brandId, name, yearFrom])
+  @@index([brandId])
+  @@index([displacement])
+  @@index([yearFrom, yearTo])
+}
+
+model Category {
+  id          String     @id @default(uuid())
+  name        String
+  slug        String     @unique
+  description String?
+  iconName    String?
+  parentId    String?
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryTree")
+  sortOrder   Int        @default(0)
+  isActive    Boolean    @default(true)
+
+  products Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([parentId])
+}
+
+model Product {
+  id          String           @id @default(uuid())
+  sku         String           @unique
+  oemCode     String?
+  barcode     String?          @unique
+  name        String
+  slug        String           @unique
+  description String           @db.Text
+  type        ProductType
+  condition   ProductCondition @default(NEW)
+
+  brandId    String
+  brand      Brand    @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  price          Decimal  @db.Decimal(12, 2)
+  compareAtPrice Decimal? @db.Decimal(12, 2)
+  costPrice      Decimal? @db.Decimal(12, 2)
+  taxRate        Decimal  @default(19.00) @db.Decimal(5, 2)
+
+  stock         Int     @default(0)
+  lowStockAlert Int     @default(3)
+  warehouseZone String?
+
+  weightGrams Int?
+  lengthCm    Decimal? @db.Decimal(8, 2)
+  widthCm     Decimal? @db.Decimal(8, 2)
+  heightCm    Decimal? @db.Decimal(8, 2)
+
+  partOrigin PartOrigin?
+
+  baseModelId      String?
+  baseModel        MotorcycleModel? @relation("BaseMotorcycleModel", fields: [baseModelId], references: [id])
+  motoYear         Int?
+  mileage          Int?
+  color            String?
+  plate            String?
+  vinNumber        String?          @unique
+  engineNumber     String?          @unique
+  soatValidUntil   DateTime?
+  tecnoValidUntil  DateTime?
+  cityLocation     String?
+  technicalSpecs   Json?
+  minBookingAmount Decimal?         @db.Decimal(12, 2)
+
+  isFeatured Boolean @default(false)
+  isActive   Boolean @default(true)
+
+  images          ProductImage[]
+  compatibilities PartCompatibility[]
+  cartItems       CartItem[]
+  orderItems      OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type, isActive])
+  @@index([brandId])
+  @@index([categoryId])
+  @@index([oemCode])
+  @@index([price])
+  @@index([motoYear, mileage])
+}
+
+model ProductImage {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  altText   String?
+  sortOrder Int     @default(0)
+  isPrimary Boolean @default(false)
+
+  @@index([productId])
+}
+
+model PartCompatibility {
+  id                String          @id @default(uuid())
+  productId         String
+  product           Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  motorcycleModelId String
+  motorcycleModel   MotorcycleModel @relation(fields: [motorcycleModelId], references: [id], onDelete: Cascade)
+
+  yearFrom      Int
+  yearTo        Int?
+  technicalNote String?
+  isVerified    Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  @@unique([productId, motorcycleModelId, yearFrom, yearTo])
+  @@index([motorcycleModelId, yearFrom, yearTo])
+  @@index([productId])
+}
+
+model Cart {
+  id        String     @id @default(uuid())
+  userId    String?    @unique
+  user      User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String?    @unique
+  items     CartItem[]
+
+  updatedAt DateTime @updatedAt
+}
+
+model CartItem {
+  id        String  @id @default(uuid())
+  cartId    String
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int     @default(1)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cartId, productId])
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  orderNumber String      @unique
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  addressId   String?
+  address     Address?    @relation(fields: [addressId], references: [id], onDelete: Restrict)
+
+  orderType OrderType   @default(DIRECT_PURCHASE)
+  status    OrderStatus @default(PENDING_PAYMENT)
+
+  subtotal     Decimal @db.Decimal(12, 2)
+  taxTotal     Decimal @db.Decimal(12, 2)
+  shippingCost Decimal @default(0) @db.Decimal(12, 2)
+  discount     Decimal @default(0) @db.Decimal(12, 2)
+  totalAmount  Decimal @db.Decimal(12, 2)
+  paidAmount   Decimal @default(0) @db.Decimal(12, 2)
+
+  shippingCarrier String?
+  trackingNumber  String?
+  customerNotes   String?
+  internalNotes   String?
+
+  items    OrderItem[]
+  payments PaymentTransaction[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([orderNumber])
+}
+
+model OrderItem {
+  id          String  @id @default(uuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  productName String
+  productSku  String
+  quantity    Int
+  unitPrice   Decimal @db.Decimal(12, 2)
+  taxRate     Decimal @db.Decimal(5, 2)
+  subtotal    Decimal @db.Decimal(12, 2)
+
+  @@index([orderId])
+}
+
+model PaymentTransaction {
+  id                String          @id @default(uuid())
+  orderId           String
+  order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          PaymentProvider
+  providerReference String?         @unique
+  amount            Decimal         @db.Decimal(12, 2)
+  currency          String          @default("COP")
+  status            PaymentStatus   @default(PENDING)
+  paymentMethod     String?
+  rawWebhookPayload Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+}
+
+model ImportBatch {
+  id           String   @id @default(uuid())
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  fileName     String
+  importType   String
+  totalRows    Int      @default(0)
+  successRows  Int      @default(0)
+  failedRows   Int      @default(0)
+  errorLog     Json?
+  status       String   @default("PROCESSING")
+
+  createdAt DateTime @default(now())
+}

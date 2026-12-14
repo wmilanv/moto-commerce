@@ -1,0 +1,69 @@
+name: Enterprise CI & OWASP Security Checks
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-and-security:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: testuser
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_DB: motocommerce_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Audit dependencies for critical CVEs
+        run: npm audit --audit-level=high
+
+      - name: Generate Prisma Client & Sync Schema
+        env:
+          DATABASE_URL: postgresql://testuser:testpassword@localhost:5432/motocommerce_test
+        run: |
+          npx prisma generate --schema=packages/database/prisma/schema.prisma
+          if [ -d "packages/database/prisma/migrations" ]; then
+            npx prisma migrate deploy --schema=packages/database/prisma/schema.prisma
+          else
+            npx prisma db push --skip-generate --schema=packages/database/prisma/schema.prisma
+          fi
+
+      - name: Build Shared Package & Typecheck Monorepo
+        run: |
+          npm run build --workspace=@moto-commerce/shared
+          npx turbo run lint typecheck
+
+      - name: Run Unit & Integration Tests
+        env:
+          DATABASE_URL: postgresql://testuser:testpassword@localhost:5432/motocommerce_test
+          JWT_SECRET: ci_test_secret_key_2026_enterprise
+          WOMPI_INTEGRITY_SECRET: ci_wompi_integrity_2026
+          WOMPI_EVENTS_SECRET: ci_wompi_events_2026
+        run: npx turbo run test
+
+      - name: Build All Apps (API & Web)
+        run: npx turbo run build --filter=@moto-commerce/api --filter=@moto-commerce/web

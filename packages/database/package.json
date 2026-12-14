@@ -1,0 +1,16 @@
+{
+  "name": "@moto-commerce/database",
+  "version": "0.1.0",
+  "private": true,
+  "prisma": {
+    "seed": "ts-node --transpile-only prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.20.0"
+  },
+  "devDependencies": {
+    "prisma": "^5.20.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.0"
+  }
+}
