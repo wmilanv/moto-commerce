@@ -20,5 +20,14 @@
   "devDependencies": {
     "turbo": "^2.1.0",
     "typescript": "^5.6.0"
+  },
+  "overrides": {
+    "plist": "^5.2.2",
+    "@nestjs/cli": {
+      "minimatch": "^11.0.22"
+    },
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.22"
+    }
   }
 }

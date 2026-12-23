@@ -1,8 +1,8 @@
 FROM node:22-alpine AS base
-RUN npm install -g turbo
+RUN npm install -g turbo@2
 WORKDIR /app
 COPY . .
-RUN turbo prune --scope=@moto-commerce/web --docker
+RUN turbo prune @moto-commerce/web --docker
 
 FROM node:22-alpine AS installer
 RUN apk add --no-cache libc6-compat
@@ -12,6 +12,7 @@ COPY --from=base /app/out/package-lock.json ./package-lock.json
 RUN npm ci
 
 COPY --from=base /app/out/full/ .
+COPY --from=base /app/packages/tsconfig packages/tsconfig
 
 ARG NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
