@@ -20,14 +20,17 @@ import {
   SlidersHorizontal,
   Sparkles,
   Truck,
+  User,
   Wrench,
   X,
 } from 'lucide-react';
 import { apiClient } from '../lib/api-client';
 import { observeMobileErgonomics, trackCatalogEvent } from '../lib/ux-metrics';
 import { GarageEntry, useGarageStore } from '../stores/useGarageStore';
+import { AuthModal, AuthUserSummary } from './AuthModal';
 import { CartLineItem, CheckoutDrawer } from './CheckoutDrawer';
 import { OptimizedImage } from './OptimizedImage';
+import { ProductDetailModal } from './ProductDetailModal';
 
 export interface GarageBike {
   id: string;
@@ -52,6 +55,8 @@ export interface CatalogItem {
   stock: number;
   brandName?: string;
   categoryName?: string;
+  description?: string;
+  technicalSpecs?: Record<string, unknown>;
   imageUrl?: string;
   imageAlt?: string;
   displacementLabel?: string;
@@ -155,6 +160,172 @@ const QUICK_GARAGE_FALLBACK: Array<Omit<GarageEntry, 'id'>> = [
     year: 2023,
     displacement: 199,
     isPrimary: false,
+  },
+];
+
+const DEMO_FALLBACK_CATALOG: CatalogItem[] = [
+  {
+    id: 'demo-nmax',
+    kind: 'MOTORCYCLE',
+    name: 'Yamaha NMAX 155 Connected 2026',
+    sku: 'MOT-YM-NMAX-2026-01',
+    condition: 'NEW',
+    priceCop: 16100000,
+    minBookingAmountCop: 750000,
+    stock: 2,
+    brandName: 'Yamaha',
+    categoryName: 'Motos Nuevas',
+    description:
+      'Maxi-scooter premium con control de tracción TCS, frenos ABS doble canal y tablero conectado.',
+    technicalSpecs: {
+      engine: '4 tiempos, SOHC VVA, refrigerado por líquido',
+      displacement: '155 cc',
+      fuelSystem: 'Inyección electrónica (FI)',
+      brakes: 'ABS doble canal + Control de Tracción',
+      tankCapacity: '7.1 L',
+    },
+    imageUrl: '/images/catalog/moto-nmax-155.jpg',
+    imageAlt: 'Scooter Yamaha NMAX 155 Connected 2026 en vitrina oscura',
+    displacementLabel: '155 cc',
+    brakesLabel: 'ABS doble canal + Control de Tracción',
+    mileage: 0,
+    motoYear: 2026,
+    cityLocation: 'Bogotá',
+    compatibleModels: [],
+    specsSummary: '0 km · Modelo 2026 · 155 cc · ABS doble canal · Bogotá',
+  },
+  {
+    id: 'demo-ns200',
+    kind: 'MOTORCYCLE',
+    name: 'Bajaj Pulsar NS 200 FI ABS 2026',
+    sku: 'MOT-BJ-NS200-2026-01',
+    condition: 'NEW',
+    priceCop: 13490000,
+    minBookingAmountCop: 600000,
+    stock: 3,
+    brandName: 'Bajaj',
+    categoryName: 'Motos Nuevas',
+    description:
+      'Naked deportiva de alto torque con refrigeración líquida, inyección electrónica y ABS doble canal.',
+    technicalSpecs: {
+      engine: '4 tiempos, monocilíndrico DTS-i, refrigerado por líquido',
+      displacement: '199 cc',
+      fuelSystem: 'Inyección electrónica (FI)',
+      brakes: 'ABS doble canal',
+      tankCapacity: '12 L',
+    },
+    imageUrl: '/images/catalog/moto-pulsar-ns200.jpg',
+    imageAlt: 'Motocicleta Bajaj Pulsar NS 200 FI ABS 2026 en estudio motorsport',
+    displacementLabel: '199 cc',
+    brakesLabel: 'ABS doble canal',
+    mileage: 0,
+    motoYear: 2026,
+    cityLocation: 'Medellín',
+    compatibleModels: [],
+    specsSummary: '0 km · Modelo 2026 · 199 cc · ABS doble canal · Medellín',
+  },
+  {
+    id: 'demo-fz20',
+    kind: 'MOTORCYCLE',
+    name: 'Yamaha FZ 2.0 ABS Modelo 2026',
+    sku: 'MOT-YM-FZ20-2026-01',
+    condition: 'NEW',
+    priceCop: 11200000,
+    minBookingAmountCop: 500000,
+    stock: 4,
+    brandName: 'Yamaha',
+    categoryName: 'Motos Nuevas',
+    description:
+      'Motocicleta urbana ágil y económica con inyección electrónica y freno ABS delantero.',
+    technicalSpecs: {
+      engine: '4 tiempos, SOHC, refrigerado por aire',
+      displacement: '149 cc',
+      fuelSystem: 'Inyección electrónica (FI)',
+      brakes: 'Disco delantero con ABS / Tambor trasero',
+      tankCapacity: '12 L',
+    },
+    imageUrl: '/images/catalog/moto-yamaha-fz20.jpg',
+    imageAlt: 'Motocicleta Yamaha FZ 2.0 ABS Modelo 2026 en estudio oscuro',
+    displacementLabel: '149 cc',
+    brakesLabel: 'Disco delantero con ABS / Tambor trasero',
+    mileage: 0,
+    motoYear: 2026,
+    cityLocation: 'Bogotá',
+    compatibleModels: [],
+    specsSummary: '0 km · Modelo 2026 · 149 cc · ABS delantero · Bogotá',
+  },
+  {
+    id: 'demo-kit',
+    kind: 'SPARE_PART',
+    name: 'Kit de Arrastre Reforzado Yamaha FZ 2.0 (Cadena 428H)',
+    sku: 'REP-KDA-FZ20-428',
+    oemCode: '3C1-F5437-00',
+    origin: 'OEM',
+    priceCop: 175000,
+    compareAtPriceCop: 195000,
+    stock: 18,
+    brandName: 'Yamaha',
+    categoryName: 'Kit de Arrastre',
+    description:
+      'Incluye piñón delantero, corona trasera y cadena reforzada de alta duración.',
+    imageUrl: '/images/catalog/part-kit-arrastre.jpg',
+    imageAlt: 'Kit de arrastre reforzado cadena 428H, piñón y corona de acero',
+    compatibleModels: ['FZ 2.0 (2015-2025)'],
+    specsSummary: 'Relación estándar para uso urbano y carretera.',
+  },
+  {
+    id: 'demo-pastillas',
+    kind: 'SPARE_PART',
+    name: 'Pastillas de Freno Delanteras Pulsar NS 200',
+    sku: 'REP-FRN-NS200-DEL',
+    oemCode: 'JG131812',
+    origin: 'OEM',
+    priceCop: 64000,
+    stock: 35,
+    brandName: 'Bajaj',
+    categoryName: 'Frenos',
+    description:
+      'Compuesto de fricción estable para frenadas exigentes en ciudad y carretera.',
+    imageUrl: '/images/catalog/part-pastillas-freno.jpg',
+    imageAlt: 'Pastillas de freno cerámicas junto a disco perforado',
+    compatibleModels: ['Pulsar NS 200 (2014+)'],
+    specsSummary: 'Aplica cáliper delantero original.',
+  },
+  {
+    id: 'demo-bujia',
+    kind: 'SPARE_PART',
+    name: 'Bujía NGK Iridium IX CR9EIX',
+    sku: 'REP-NGK-CR9EIX',
+    oemCode: 'CR9EIX',
+    origin: 'PERFORMANCE',
+    priceCop: 78000,
+    stock: 50,
+    brandName: 'NGK',
+    categoryName: 'Encendido y Bujías',
+    description:
+      'Electrodo central de iridio para encendido más estable y mejor respuesta del motor.',
+    imageUrl: '/images/catalog/part-bujia-iridium.jpg',
+    imageAlt: 'Bujía NGK Iridium IX de encendido de alto rendimiento',
+    compatibleModels: ['Pulsar NS 200 (2014+)', 'FZ 2.0 (2015-2025)'],
+    specsSummary: 'Recomendada para alta exigencia térmica.',
+  },
+  {
+    id: 'demo-aceite',
+    kind: 'SPARE_PART',
+    name: 'Aceite Motul 5100 4T 10W-40 Semisintético 1L',
+    sku: 'LUB-MOTUL-5100-10W40-1L',
+    oemCode: '104073',
+    origin: 'AFTERMARKET',
+    priceCop: 56000,
+    stock: 60,
+    brandName: 'Motul',
+    categoryName: 'Aceites y Lubricantes',
+    description:
+      'Lubricante semisintético con tecnología Ester para motores 4 tiempos y embrague húmedo.',
+    imageUrl: '/images/catalog/part-aceite-motul.jpg',
+    imageAlt: 'Lubricante semisintético 4T 10W-40 1L para motocicleta',
+    compatibleModels: ['FZ 2.0 (2015-2025)', 'NKD 125 (2016+)'],
+    specsSummary: 'Capacidad aproximada de cambio: 1.0 L a 1.1 L.',
   },
 ];
 
@@ -330,6 +501,8 @@ function mapApiProductToCatalogItem(product: ApiProductRecord): CatalogItem {
     stock: product.stock,
     brandName: product.brand?.name ?? undefined,
     categoryName: product.category?.name ?? undefined,
+    description: product.description ?? undefined,
+    technicalSpecs: product.technicalSpecs ?? undefined,
     imageUrl: primaryImage?.url ?? undefined,
     imageAlt: primaryImage?.altText ?? product.name,
     displacementLabel:
@@ -396,8 +569,43 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
   const [cartItems, setCartItems] = useState<CartLineItem[]>([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [selectedDetailItem, setSelectedDetailItem] = useState<CatalogItem | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [showColdStartHint, setShowColdStartHint] = useState(false);
+  const [usingDemoFallback, setUsingDemoFallback] = useState(false);
 
+  const toastTimerRef = useRef<number | null>(null);
   const lastZeroResultSignatureRef = useRef<string | null>(null);
+
+  const notify = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 2800);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Aviso discreto si la API tarda más de 2.5 s (ej. cold start en Render Free).
+  useEffect(() => {
+    if (!isLoading) {
+      setShowColdStartHint(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setShowColdStartHint(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, [isLoading]);
 
   useEffect(() => {
     setHasHydrated(true);
@@ -550,7 +758,7 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
 
   // Carga reactiva del catálogo usando los endpoints reales del backend.
   useEffect(() => {
-    if (!hasHydrated) return;
+    if (!hasHydrated || usingDemoFallback) return;
 
     const controller = new AbortController();
     const hasSearch = debouncedQuery.length > 0;
@@ -738,7 +946,16 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
     onlyCompatible,
     activeBike,
     reloadToken,
+    usingDemoFallback,
   ]);
+
+  const handleActivateDemoFallback = () => {
+    setUsingDemoFallback(true);
+    setErrorMessage(null);
+    setItems(DEMO_FALLBACK_CATALOG);
+    setTotalMatches(DEMO_FALLBACK_CATALOG.length);
+    notify('Mostrando catálogo de demostración local.');
+  };
 
   const handleSelectExistingBike = (bike: GarageBike) => {
     setActiveBike(bike.id);
@@ -804,6 +1021,7 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
       previousOrigin: originFilter,
       previousOnlyCompatible: onlyCompatible,
     });
+    setUsingDemoFallback(false);
     setSearchQuery('');
     setDebouncedQuery('');
     setTypeTab('ALL');
@@ -857,6 +1075,7 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
         priceCop: item.priceCop,
         activeBike: activeBike ? `${activeBike.brand} ${activeBike.model}` : null,
       });
+      notify(`Añadido: ${item.name}`);
     }
   };
 
@@ -941,6 +1160,19 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
                 </span>
               </a>
             )}
+
+            <button
+              type="button"
+              onClick={() => setIsAuthOpen(true)}
+              aria-label={authUser ? `Perfil de ${authUser.fullName}` : 'Iniciar sesión'}
+              data-ux-target="open-auth-button"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#11151B] px-3 py-2 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#C8F135] hover:text-[#C8F135] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8F135]"
+            >
+              <User className="h-4 w-4 text-[#C8F135]" />
+              <span className="hidden sm:inline">
+                {authUser ? authUser.fullName.split(' ')[0] : 'Ingresar'}
+              </span>
+            </button>
 
             <button
               type="button"
@@ -1382,7 +1614,10 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setReloadToken((n) => n + 1)}
+                  onClick={() => {
+                    setUsingDemoFallback(false);
+                    setReloadToken((n) => n + 1);
+                  }}
                   data-ux-target="error-retry"
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#080A0D] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8F135]"
                 >
@@ -1391,14 +1626,22 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={handleResetFilters}
-                  data-ux-target="error-fallback-featured"
+                  onClick={handleActivateDemoFallback}
+                  data-ux-target="error-demo-fallback"
                   className="inline-flex min-h-[44px] items-center rounded-xl border border-white/20 bg-[#080A0D] px-4 py-2 text-sm font-semibold text-[#F8FAFC] transition hover:border-[#C8F135] hover:text-[#C8F135] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8F135]"
                 >
-                  Ver destacados
+                  Ver catálogo demo
                 </button>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Aviso suave de cold-start */}
+        {isLoading && showColdStartHint && (
+          <div className="mt-6 rounded-xl border border-[#C8F135]/30 bg-[#11151B] px-4 py-3 text-xs text-[#CBD5E1]">
+            Despertando el servidor API… en planes gratuitos el primer arranque puede
+            tardar unos segundos.
           </div>
         )}
 
@@ -1481,7 +1724,13 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
                   className="catalog-card-anim group flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#11151B] transition duration-300 hover:border-[#C8F135]/50"
                 >
                   <div>
-                    <div className="relative aspect-[16/10] w-full overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDetailItem(item)}
+                      aria-label={`Ver ficha técnica de ${item.name}`}
+                      data-ux-target="card-open-detail"
+                      className="relative block aspect-[16/10] w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C8F135]"
+                    >
                       <OptimizedImage
                         src={item.imageUrl}
                         alt={item.imageAlt || item.name}
@@ -1521,12 +1770,18 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
                           </span>
                         ) : null}
                       </div>
-                    </div>
+                    </button>
 
                     <div className="px-5 pt-4">
-                      <h3 className="font-display text-lg font-bold leading-snug text-[#F8FAFC]">
-                        {item.name}
-                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDetailItem(item)}
+                        className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8F135]"
+                      >
+                        <h3 className="font-display text-lg font-bold leading-snug text-[#F8FAFC] transition hover:text-[#C8F135]">
+                          {item.name}
+                        </h3>
+                      </button>
 
                       <p className="mt-1.5 break-words text-[11px] text-[#8B95A5]">
                         SKU{' '}
@@ -1765,6 +2020,38 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
         onClear={handleClearCart}
         formatCop={formatCop}
       />
+
+      <ProductDetailModal
+        item={selectedDetailItem}
+        isCompatible={
+          selectedDetailItem
+            ? checkBikeCompatibility(selectedDetailItem, activeBike)
+            : false
+        }
+        onClose={() => setSelectedDetailItem(null)}
+        onPrimaryAction={handlePrimaryAction}
+        onCopyCode={(code, label) => notify(`${label} copiado: ${code}`)}
+        formatCop={formatCop}
+      />
+
+      <AuthModal
+        open={isAuthOpen}
+        user={authUser}
+        onClose={() => setIsAuthOpen(false)}
+        onAuthChange={setAuthUser}
+        onNotify={notify}
+      />
+
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-2.5 rounded-2xl border border-[#C8F135]/40 bg-[#11151B] px-4 py-3 text-xs font-semibold text-[#F8FAFC] shadow-2xl"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#C8F135]" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
     </div>
   );
 }

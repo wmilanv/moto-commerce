@@ -6,16 +6,23 @@ import { PassportModule } from '@nestjs/passport';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { PrismaService } from './common/prisma.service';
+import {
+  buildRedisConnectionOptions,
+  isBullMqEnabled,
+} from './common/redis-config';
 import { AuthController } from './modules/auth/auth.controller';
 import { AuthService } from './modules/auth/auth.service';
 import { JwtStrategy } from './modules/auth/jwt.strategy';
 import { RolesGuard } from './modules/auth/roles.guard';
+import { CompatibilityImportService } from './modules/compatibility/compatibility-import.service';
 import { CompatibilityController } from './modules/compatibility/compatibility.controller';
 import { CompatibilityProcessor } from './modules/compatibility/compatibility.processor';
 import { CompatibilityService } from './modules/compatibility/compatibility.service';
 import { GarageController } from './modules/garage/garage.controller';
 import { CheckoutService } from './modules/orders/checkout.service';
 import { OrdersController } from './modules/orders/orders.controller';
+
+const bullMqActive = isBullMqEnabled();
 
 @Module({
   imports: [
@@ -37,17 +44,16 @@ import { OrdersController } from './modules/orders/orders.controller';
         };
       },
     }),
-    BullModule.forRoot({
-      connection: {
-        host: process.env.REDIS_HOST || 'localhost',
-        port: Number(process.env.REDIS_PORT || 6379),
-        password: process.env.REDIS_PASSWORD || undefined,
-        maxRetriesPerRequest: null,
-      },
-    }),
-    BullModule.registerQueue({
-      name: 'compatibility-import',
-    }),
+    ...(bullMqActive
+      ? [
+          BullModule.forRoot({
+            connection: buildRedisConnectionOptions(),
+          }),
+          BullModule.registerQueue({
+            name: 'compatibility-import',
+          }),
+        ]
+      : []),
     ThrottlerModule.forRoot([
       {
         ttl: 60_000,
@@ -65,7 +71,8 @@ import { OrdersController } from './modules/orders/orders.controller';
   providers: [
     PrismaService,
     CompatibilityService,
-    CompatibilityProcessor,
+    CompatibilityImportService,
+    ...(bullMqActive ? [CompatibilityProcessor] : []),
     CheckoutService,
     AuthService,
     JwtStrategy,

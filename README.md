@@ -60,7 +60,11 @@ npm run build
 npm test
 ```
 
-## Despliegue en producción
+## Despliegue gratuito (Vercel + Render + Neon)
+
+Consulta la guía paso a paso en [DEPLOY_FREE.md](./DEPLOY_FREE.md). El repositorio ya incluye `apps/web/vercel.json` y `render.yaml` (`ENABLE_BULLMQ=false` por defecto para correr sin Redis).
+
+## Despliegue con Docker Compose
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d --build

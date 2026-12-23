@@ -3,7 +3,9 @@ import {
   Body,
   Controller,
   Get,
+  Logger,
   NotFoundException,
+  Optional,
   Param,
   Post,
   Req,
@@ -20,16 +22,21 @@ import { PrismaService } from '../../common/prisma.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
+import { CompatibilityImportService } from './compatibility-import.service';
 import { ImportCompatibilityJob } from './compatibility.processor';
 
 @Controller('compatibility')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN, Role.SELLER)
 export class CompatibilityController {
+  private readonly logger = new Logger(CompatibilityController.name);
+
   constructor(
     private readonly prisma: PrismaService,
+    private readonly compatibilityImportService: CompatibilityImportService,
+    @Optional()
     @InjectQueue('compatibility-import')
-    private readonly compatibilityQueue: Queue<ImportCompatibilityJob>,
+    private readonly compatibilityQueue?: Queue<ImportCompatibilityJob>,
   ) {}
 
   @Post('import')
@@ -63,23 +70,36 @@ export class CompatibilityController {
       },
     });
 
-    await this.compatibilityQueue.add(
-      'process-batch',
-      {
-        batchId: batch.id,
-        rows: parsed.data.rows,
-      },
-      {
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 2000 },
-        removeOnComplete: 50,
-      },
-    );
+    if (this.compatibilityQueue) {
+      await this.compatibilityQueue.add(
+        'process-batch',
+        {
+          batchId: batch.id,
+          rows: parsed.data.rows,
+        },
+        {
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 2000 },
+          removeOnComplete: 50,
+        },
+      );
+    } else {
+      setImmediate(() => {
+        this.compatibilityImportService
+          .processBatch(batch.id, parsed.data.rows)
+          .catch((err) => {
+            this.logger.error(
+              `Error procesando lote inline ${batch.id}: ${err?.message || err}`,
+            );
+          });
+      });
+    }
 
     return {
       batchId: batch.id,
       status: batch.status,
       totalRows: batch.totalRows,
+      mode: this.compatibilityQueue ? 'queue' : 'inline',
     };
   }
 
