@@ -6,9 +6,9 @@
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
-    "lint": "echo 'lint ok'",
+    "lint": "node ../../scripts/lint-workspace.mjs .",
     "typecheck": "tsc --noEmit",
-    "test": "echo 'test ok'"
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@moto-commerce/shared": "*",

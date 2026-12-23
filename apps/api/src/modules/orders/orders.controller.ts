@@ -8,19 +8,23 @@ import {
   HttpStatus,
   NotFoundException,
   Param,
+  Patch,
   Post,
   Req,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { OrderType, PaymentStatus, Role } from '@prisma/client';
+import { OrderStatus, OrderType, PaymentStatus, Role } from '@prisma/client';
 import {
   InitiateCheckoutSchema,
+  UpdateOrderStatusSchema,
   UuidParamSchema,
   WompiWebhookSchema,
 } from '@moto-commerce/shared';
 import { PrismaService } from '../../common/prisma.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
 import { CheckoutService } from './checkout.service';
 
 interface AuthenticatedUser {
@@ -162,6 +166,71 @@ export class OrdersController {
     }
 
     return order;
+  }
+
+  @Patch(':id/status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.SELLER)
+  async updateOrderStatus(
+    @Param('id') rawId: string,
+    @Body() rawBody: Record<string, unknown>,
+  ) {
+    const parsedId = UuidParamSchema.safeParse(rawId);
+    if (!parsedId.success) {
+      throw new BadRequestException('Identificador de orden invalido.');
+    }
+
+    const parsed = UpdateOrderStatusSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        message: 'Actualizacion de estado invalida.',
+        issues: parsed.error.issues.map((issue) => ({
+          path: issue.path.join('.'),
+          message: issue.message,
+        })),
+      });
+    }
+
+    const existing = await this.prisma.order.findUnique({
+      where: { id: parsedId.data },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Orden no encontrada.');
+    }
+
+    return this.prisma.order.update({
+      where: { id: existing.id },
+      data: {
+        status: parsed.data.status as OrderStatus,
+        ...(parsed.data.shippingCarrier !== undefined
+          ? { shippingCarrier: parsed.data.shippingCarrier }
+          : {}),
+        ...(parsed.data.trackingNumber !== undefined
+          ? { trackingNumber: parsed.data.trackingNumber }
+          : {}),
+        ...(parsed.data.internalNotes !== undefined
+          ? { internalNotes: parsed.data.internalNotes }
+          : {}),
+      },
+      select: {
+        id: true,
+        orderNumber: true,
+        status: true,
+        shippingCarrier: true,
+        trackingNumber: true,
+        internalNotes: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  @Post('admin/release-expired')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async releaseExpiredReservations() {
+    return this.checkoutService.releaseExpiredPendingOrders(45);
   }
 
   @Post('webhooks/wompi')

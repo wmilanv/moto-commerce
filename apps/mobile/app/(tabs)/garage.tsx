@@ -28,10 +28,10 @@ export default function GarageScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>GARAGE TÉCNICO</Text>
+        <Text style={styles.eyebrow}>MOTORSPORT STUDIO</Text>
         <Text style={styles.title}>Mi Garaje</Text>
         <Text style={styles.subtitle}>
-          Selecciona una motocicleta para validar compatibilidad al escanear repuestos.
+          Selecciona una motocicleta para validar compatibilidad al explorar o escanear repuestos.
         </Text>
       </View>
 
@@ -55,7 +55,7 @@ export default function GarageScreen() {
 
       {loading && bikes.length === 0 ? (
         <View style={styles.loadingBox}>
-          <ActivityIndicator color="#C85A17" />
+          <ActivityIndicator color="#C8F135" />
         </View>
       ) : (
         <FlatList
@@ -97,66 +97,62 @@ export default function GarageScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F6F5F1',
+    backgroundColor: '#080A0D',
     paddingHorizontal: 16,
   },
   header: {
     paddingTop: 12,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#E3DFD7',
+    borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   eyebrow: {
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.4,
-    color: '#C85A17',
+    letterSpacing: 1.6,
+    color: '#C8F135',
   },
   title: {
     marginTop: 4,
     fontSize: 26,
     fontWeight: '700',
-    color: '#14171A',
+    color: '#F8FAFC',
   },
   subtitle: {
     marginTop: 6,
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#4F565E',
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#8B95A5',
   },
   banner: {
     marginTop: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#C85A17',
-    backgroundColor: '#FFFFFF',
+    borderColor: 'rgba(200,241,53,0.4)',
+    backgroundColor: '#11151B',
     padding: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
   },
   bannerText: {
-    flex: 1,
     fontSize: 12,
-    color: '#14171A',
+    color: '#C8F135',
   },
   retryButton: {
-    minHeight: 40,
+    marginTop: 8,
+    minHeight: 44,
+    alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
-    backgroundColor: '#C85A17',
-    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: '#C8F135',
   },
   retryButtonText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#14171A',
+    color: '#080A0D',
   },
   offlineHint: {
     marginTop: 10,
     fontSize: 12,
-    color: '#596068',
+    color: '#8B95A5',
   },
   loadingBox: {
     flex: 1,
@@ -164,20 +160,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   listContent: {
-    paddingVertical: 16,
+    paddingVertical: 14,
     gap: 12,
   },
   card: {
-    minHeight: 72,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E3DFD7',
-    backgroundColor: '#FFFFFF',
+    borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: '#11151B',
     padding: 16,
   },
   cardActive: {
-    borderColor: '#C85A17',
-    borderWidth: 1.5,
+    borderColor: '#C8F135',
+    backgroundColor: '#161C24',
   },
   cardHeader: {
     flexDirection: 'row',
@@ -189,22 +184,23 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
-    color: '#14171A',
+    color: '#F8FAFC',
   },
   activeBadge: {
-    borderRadius: 999,
-    backgroundColor: '#F6E7DD',
-    paddingHorizontal: 10,
+    borderRadius: 6,
+    backgroundColor: '#C8F135',
+    paddingHorizontal: 8,
     paddingVertical: 4,
   },
   activeBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#14171A',
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#080A0D',
+    letterSpacing: 0.8,
   },
   cardMeta: {
     marginTop: 6,
     fontSize: 13,
-    color: '#596068',
+    color: '#94A3B8',
   },
 });

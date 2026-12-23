@@ -1,19 +1,23 @@
 'use client';
 
 import React, { useEffect, useId, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowRight,
   Bike,
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   Gauge,
   MapPin,
+  MessageCircle,
   ShieldCheck,
   ShoppingBag,
   Wrench,
   X,
 } from 'lucide-react';
+import { buildWhatsAppProductUrl } from '../lib/whatsapp';
 import { CatalogItem } from './GarageBarAndCatalog';
 import { OptimizedImage } from './OptimizedImage';
 
@@ -192,6 +196,29 @@ export function ProductDetailModal({
                   <Copy className="h-3.5 w-3.5 text-[#C8F135]" />
                 )}
               </button>
+            )}
+
+            <a
+              href={buildWhatsAppProductUrl(item)}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-ux-target="detail-whatsapp"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#11151B] px-3 py-2 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#C8F135] hover:text-[#C8F135]"
+            >
+              <MessageCircle className="h-3.5 w-3.5 text-[#C8F135]" />
+              <span>WhatsApp</span>
+            </a>
+
+            {item.slug && (
+              <Link
+                href={`/producto/${encodeURIComponent(item.slug)}`}
+                onClick={onClose}
+                data-ux-target="detail-seo-link"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#11151B] px-3 py-2 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#C8F135] hover:text-[#C8F135]"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-[#C8F135]" />
+                <span>Ver página</span>
+              </Link>
             )}
           </div>
 

@@ -37,7 +37,12 @@ export class CheckoutService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      if (dto.orderType === OrderType.DIRECT_PURCHASE && !dto.addressId) {
+      const isStorePickup = dto.shippingCarrier === 'Recogida en Tienda';
+      if (
+        dto.orderType === OrderType.DIRECT_PURCHASE &&
+        !dto.addressId &&
+        !isStorePickup
+      ) {
         throw new BadRequestException('Debes seleccionar una direccion de envio.');
       }
 
@@ -134,9 +139,10 @@ export class CheckoutService {
         );
       }
 
-      const shippingCost = hasMotorcycle
-        ? 0
-        : this.calculateShippingCost(totalWeightGrams, subtotal);
+      const shippingCost =
+        hasMotorcycle || isStorePickup
+          ? 0
+          : this.calculateShippingCost(totalWeightGrams, subtotal);
 
       const totalAmount = Math.round(subtotal + taxTotal + shippingCost);
 
@@ -347,6 +353,69 @@ export class CheckoutService {
     }
 
     return crypto.timingSafeEqual(providedBuf, expectedBuf);
+  }
+
+  async releaseExpiredPendingOrders(ttlMinutes = 45): Promise<{
+    releasedCount: number;
+    orderIds: string[];
+  }> {
+    const cutoff = new Date(Date.now() - ttlMinutes * 60_000);
+    const expiredOrders = await this.prisma.order.findMany({
+      where: {
+        status: OrderStatus.PENDING_PAYMENT,
+        createdAt: { lt: cutoff },
+      },
+      include: {
+        items: true,
+        payments: true,
+      },
+      take: 50,
+    });
+
+    const releasedIds: string[] = [];
+
+    for (const order of expiredOrders) {
+      await this.prisma.$transaction(async (tx) => {
+        const updatedOrder = await tx.order.updateMany({
+          where: {
+            id: order.id,
+            status: OrderStatus.PENDING_PAYMENT,
+          },
+          data: {
+            status: OrderStatus.CANCELLED,
+            internalNotes: 'Cancelada automaticamente por pago vencido.',
+          },
+        });
+
+        if (updatedOrder.count === 0) {
+          return;
+        }
+
+        for (const item of order.items) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { increment: item.quantity } },
+          });
+        }
+
+        await tx.paymentTransaction.updateMany({
+          where: {
+            orderId: order.id,
+            status: PaymentStatus.PENDING,
+          },
+          data: {
+            status: PaymentStatus.VOIDED,
+          },
+        });
+
+        releasedIds.push(order.id);
+      });
+    }
+
+    return {
+      releasedCount: releasedIds.length,
+      orderIds: releasedIds,
+    };
   }
 
   private calculateShippingCost(weightGrams: number, subtotal: number): number {

@@ -212,7 +212,11 @@ export function trackCatalogEvent(
       });
     }
 
-    const endpoint = process.env.NEXT_PUBLIC_UX_METRICS_ENDPOINT;
+    const defaultApiBase = (
+      process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1'
+    ).replace(/\/+$/, '');
+    const endpoint =
+      process.env.NEXT_PUBLIC_UX_METRICS_ENDPOINT || `${defaultApiBase}/metrics/ux`;
     if (endpoint && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       const body = new Blob([JSON.stringify(event)], { type: 'application/json' });
       navigator.sendBeacon(endpoint, body);

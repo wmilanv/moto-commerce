@@ -5,19 +5,19 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: '#FFFFFF' },
-        headerTitleStyle: { color: '#14171A', fontWeight: '700' },
+        headerStyle: { backgroundColor: '#080A0D' },
+        headerTitleStyle: { color: '#F8FAFC', fontWeight: '700' },
         headerShadowVisible: false,
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: '#E3DFD7',
+          backgroundColor: '#0E1218',
+          borderTopColor: 'rgba(255,255,255,0.1)',
           borderTopWidth: 1,
         },
-        tabBarActiveTintColor: '#C85A17',
-        tabBarInactiveTintColor: '#596068',
+        tabBarActiveTintColor: '#C8F135',
+        tabBarInactiveTintColor: '#8B95A5',
         tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: '600',
+          fontSize: 11,
+          fontWeight: '700',
         },
       }}
     >
@@ -25,7 +25,14 @@ export default function TabsLayout() {
         name="garage"
         options={{
           title: 'Mi Garaje',
-          tabBarLabel: 'Mi Garaje',
+          tabBarLabel: 'Garaje',
+        }}
+      />
+      <Tabs.Screen
+        name="catalog"
+        options={{
+          title: 'Catálogo',
+          tabBarLabel: 'Catálogo',
         }}
       />
       <Tabs.Screen
@@ -33,6 +40,13 @@ export default function TabsLayout() {
         options={{
           title: 'Escáner OEM',
           tabBarLabel: 'Escáner',
+        }}
+      />
+      <Tabs.Screen
+        name="account"
+        options={{
+          title: 'Mi Cuenta',
+          tabBarLabel: 'Cuenta',
         }}
       />
     </Tabs>

@@ -153,3 +153,131 @@ export async function fetchProductByBarcode(rawCode: string): Promise<ScannedPro
 
   return (await res.json()) as ScannedProduct;
 }
+
+export interface MobileAuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: 'ADMIN' | 'SELLER' | 'CUSTOMER';
+}
+
+export interface MobileCatalogItem {
+  id: string;
+  name: string;
+  sku: string;
+  oemCode?: string | null;
+  price: string | number;
+  stock: number;
+  type: 'MOTORCYCLE' | 'SPARE_PART' | 'ACCESSORY';
+  partOrigin?: 'OEM' | 'AFTERMARKET' | 'PERFORMANCE' | null;
+  brand?: { name: string } | null;
+  compatibilities?: Array<{
+    yearFrom: number;
+    yearTo: number | null;
+    motorcycleModel?: { id: string; name: string } | null;
+  }>;
+}
+
+export async function fetchMobileFeaturedCatalog(): Promise<MobileCatalogItem[]> {
+  const baseUrl = resolveApiBaseUrl();
+  const res = await fetchWithTimeout(`${baseUrl}/catalog/featured`);
+  if (!res.ok) {
+    throw new Error('No fue posible cargar el catalogo.');
+  }
+  const data = (await res.json()) as MobileCatalogItem[];
+  return Array.isArray(data) ? data : [];
+}
+
+export async function fetchMobileCompatibleParts(params: {
+  modelId?: string;
+  year?: number;
+  query?: string;
+}): Promise<MobileCatalogItem[]> {
+  const baseUrl = resolveApiBaseUrl();
+  const qs = new URLSearchParams();
+  if (params.modelId) qs.set('modelId', params.modelId);
+  if (params.year) qs.set('year', String(params.year));
+  if (params.query?.trim()) qs.set('query', params.query.trim());
+  qs.set('inStockOnly', 'false');
+  qs.set('limit', '30');
+
+  const res = await fetchWithTimeout(`${baseUrl}/catalog/compatible-parts?${qs.toString()}`);
+  if (!res.ok) {
+    throw new Error('No fue posible filtrar repuestos compatibles.');
+  }
+  const payload = (await res.json()) as { data?: MobileCatalogItem[] };
+  return Array.isArray(payload?.data) ? payload.data : [];
+}
+
+export async function mobileLogin(
+  email: string,
+  password: string,
+): Promise<{ accessToken: string; user: MobileAuthUser }> {
+  const baseUrl = resolveApiBaseUrl();
+  const res = await fetchWithTimeout(`${baseUrl}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim(), password }),
+  });
+
+  if (!res.ok) {
+    throw new Error(
+      res.status === 401
+        ? 'Correo o contrasena incorrectos.'
+        : 'No fue posible iniciar sesion.',
+    );
+  }
+
+  const data = (await res.json()) as { accessToken: string; user: MobileAuthUser };
+  await setSecureToken(data.accessToken);
+  return data;
+}
+
+export async function mobileRegister(payload: {
+  fullName: string;
+  email: string;
+  password: string;
+  phone?: string;
+}): Promise<{ accessToken: string; user: MobileAuthUser }> {
+  const baseUrl = resolveApiBaseUrl();
+  const res = await fetchWithTimeout(`${baseUrl}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    throw new Error(
+      res.status === 409
+        ? 'Ya existe una cuenta con ese correo.'
+        : 'No fue posible crear la cuenta.',
+    );
+  }
+
+  const data = (await res.json()) as { accessToken: string; user: MobileAuthUser };
+  await setSecureToken(data.accessToken);
+  return data;
+}
+
+export async function fetchMobileProfile(): Promise<MobileAuthUser | null> {
+  const token = await getSecureToken();
+  if (!token) return null;
+  const baseUrl = resolveApiBaseUrl();
+  const res = await fetchWithTimeout(`${baseUrl}/auth/me`);
+  if (!res.ok) {
+    return null;
+  }
+  return (await res.json()) as MobileAuthUser;
+}
+
+export async function syncMobileGarage(
+  bikes: Array<{ motorcycleModelId: string; year: number; nickname?: string; isPrimary?: boolean }>,
+): Promise<boolean> {
+  const baseUrl = resolveApiBaseUrl();
+  const res = await fetchWithTimeout(`${baseUrl}/garage/sync`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bikes }),
+  });
+  return res.ok;
+}

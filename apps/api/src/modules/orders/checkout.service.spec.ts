@@ -137,4 +137,34 @@ describe('CheckoutService', () => {
       }),
     ).toBe(false);
   });
+
+  it('debe liberar stock y cancelar ordenes PENDING_PAYMENT vencidas', async () => {
+    const mockTx = {
+      order: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      product: { update: jest.fn().mockResolvedValue({}) },
+      paymentTransaction: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    };
+    const mockPrisma = {
+      order: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'ord-exp-1',
+            items: [{ productId: 'prod-1', quantity: 3 }],
+            payments: [],
+          },
+        ]),
+      },
+      $transaction: jest.fn((cb: (tx: typeof mockTx) => unknown) => cb(mockTx)),
+    } as any;
+
+    const service = new CheckoutService(mockPrisma);
+    const result = await service.releaseExpiredPendingOrders(45);
+
+    expect(result).toEqual({ releasedCount: 1, orderIds: ['ord-exp-1'] });
+    expect(mockTx.product.update).toHaveBeenCalledWith({
+      where: { id: 'prod-1' },
+      data: { stock: { increment: 3 } },
+    });
+    expect(mockTx.paymentTransaction.updateMany).toHaveBeenCalled();
+  });
 });

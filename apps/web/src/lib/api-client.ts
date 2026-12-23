@@ -20,6 +20,45 @@ export const setAccessToken = (token: string | null) => {
 
 export const getAccessToken = () => accessToken;
 
+export interface RestoredSession {
+  accessToken: string;
+  user: {
+    id: string;
+    email: string;
+    fullName: string;
+    role: 'ADMIN' | 'SELLER' | 'CUSTOMER';
+  };
+}
+
+let pendingRestore: Promise<RestoredSession | null> | null = null;
+
+export async function restoreSession(): Promise<RestoredSession | null> {
+  if (pendingRestore) return pendingRestore;
+
+  pendingRestore = axios
+    .post<RestoredSession>(
+      `${API_BASE_URL}/auth/refresh`,
+      {},
+      { withCredentials: true, timeout: 8_000 },
+    )
+    .then(({ data }) => {
+      if (data?.accessToken && data?.user) {
+        setAccessToken(data.accessToken);
+        return data;
+      }
+      return null;
+    })
+    .catch(() => {
+      setAccessToken(null);
+      return null;
+    })
+    .finally(() => {
+      pendingRestore = null;
+    });
+
+  return pendingRestore;
+}
+
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (accessToken && config.headers) {
     config.headers.Authorization = `Bearer ${accessToken}`;
@@ -35,7 +74,10 @@ apiClient.interceptors.response.use(
     };
     const requestUrl = originalRequest?.url || '';
     const isAuthEndpoint =
-      requestUrl.includes('/auth/login') || requestUrl.includes('/auth/refresh');
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/register') ||
+      requestUrl.includes('/auth/refresh') ||
+      requestUrl.includes('/auth/logout');
 
     if (
       error.response?.status === 401 &&

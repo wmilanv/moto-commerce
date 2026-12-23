@@ -114,7 +114,7 @@ export default function BarcodeScannerScreen() {
       </View>
 
       <View style={styles.sheet}>
-        {loading && <ActivityIndicator color="#C85A17" />}
+        {loading && <ActivityIndicator color="#C8F135" />}
 
         {errorMsg && (
           <View>
@@ -184,19 +184,19 @@ export default function BarcodeScannerScreen() {
 const styles = StyleSheet.create({
   permissionFallback: {
     flex: 1,
-    backgroundColor: '#F6F5F1',
+    backgroundColor: '#080A0D',
   },
   permissionContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F6F5F1',
+    backgroundColor: '#080A0D',
     paddingHorizontal: 24,
   },
   permissionTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#14171A',
+    color: '#F8FAFC',
     textAlign: 'center',
   },
   permissionBody: {
@@ -204,24 +204,24 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     fontSize: 14,
     lineHeight: 20,
-    color: '#4F565E',
+    color: '#8B95A5',
     textAlign: 'center',
   },
   container: {
     flex: 1,
-    backgroundColor: '#14171A',
+    backgroundColor: '#080A0D',
   },
   activeBikeStrip: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#11151B',
     borderBottomWidth: 1,
-    borderBottomColor: '#E3DFD7',
+    borderBottomColor: 'rgba(255,255,255,0.1)',
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
   activeBikeText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#14171A',
+    color: '#C8F135',
   },
   cameraBox: {
     flex: 1,
@@ -232,28 +232,28 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(20, 23, 26, 0.35)',
+    backgroundColor: 'rgba(8, 10, 13, 0.35)',
   },
   reticle: {
     height: 190,
     width: 270,
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#C85A17',
+    borderColor: '#C8F135',
     backgroundColor: 'transparent',
   },
   cameraHint: {
     marginTop: 14,
     fontSize: 12,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: '#F8FAFC',
   },
   sheet: {
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderTopWidth: 1,
-    borderTopColor: '#E3DFD7',
-    backgroundColor: '#FFFFFF',
+    borderTopColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: '#11151B',
     padding: 20,
   },
   badgeRow: {
@@ -265,36 +265,36 @@ const styles = StyleSheet.create({
   originBadge: {
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#E3DFD7',
-    backgroundColor: '#F6F5F1',
+    borderColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: '#080A0D',
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
   originBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#4F565E',
+    color: '#CBD5E1',
   },
   compatBadge: {
     borderRadius: 6,
-    backgroundColor: '#F6E7DD',
+    backgroundColor: '#C8F135',
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
   compatBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#14171A',
+    fontWeight: '800',
+    color: '#080A0D',
   },
   productTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#14171A',
+    color: '#F8FAFC',
   },
   productMeta: {
     marginTop: 4,
     fontSize: 12,
-    color: '#596068',
+    color: '#8B95A5',
   },
   priceRow: {
     marginTop: 12,
@@ -306,17 +306,17 @@ const styles = StyleSheet.create({
   priceText: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#14171A',
+    color: '#C8F135',
   },
   stockText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#4F565E',
+    color: '#94A3B8',
   },
   primaryButton: {
     minHeight: 46,
-    borderRadius: 10,
-    backgroundColor: '#C85A17',
+    borderRadius: 12,
+    backgroundColor: '#C8F135',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
@@ -324,31 +324,31 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#14171A',
+    color: '#080A0D',
   },
   secondaryButton: {
     marginTop: 12,
     minHeight: 44,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#14171A',
-    backgroundColor: '#FFFFFF',
+    borderColor: '#C8F135',
+    backgroundColor: '#080A0D',
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryButtonText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#14171A',
+    color: '#C8F135',
   },
   errorText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#B42318',
+    color: '#C8F135',
   },
   idleText: {
     fontSize: 13,
-    color: '#596068',
+    color: '#8B95A5',
     textAlign: 'center',
   },
 });

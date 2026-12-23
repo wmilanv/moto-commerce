@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
+import Link from 'next/link';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
@@ -24,7 +25,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { apiClient } from '../lib/api-client';
+import { apiClient, restoreSession } from '../lib/api-client';
 import { observeMobileErgonomics, trackCatalogEvent } from '../lib/ux-metrics';
 import { GarageEntry, useGarageStore } from '../stores/useGarageStore';
 import { AuthModal, AuthUserSummary } from './AuthModal';
@@ -43,6 +44,7 @@ export interface GarageBike {
 
 export interface CatalogItem {
   id: string;
+  slug?: string;
   kind: 'SPARE_PART' | 'MOTORCYCLE' | 'ACCESSORY';
   name: string;
   sku: string;
@@ -109,6 +111,7 @@ interface ApiCompatibilityRecord {
 
 interface ApiProductRecord {
   id: string;
+  slug?: string | null;
   sku: string;
   oemCode?: string | null;
   name: string;
@@ -487,6 +490,7 @@ function mapApiProductToCatalogItem(product: ApiProductRecord): CatalogItem {
 
   return {
     id: product.id,
+    slug: product.slug ?? undefined,
     kind: product.type,
     name: product.name,
     sku: product.sku,
@@ -609,7 +613,35 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
 
   useEffect(() => {
     setHasHydrated(true);
+
+    try {
+      const saved = window.localStorage.getItem('motocommerce_cart_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setCartItems(parsed);
+        }
+      }
+    } catch {
+      // Ignorar carrito corrupto o almacenamiento bloqueado.
+    }
+
+    restoreSession().then((session) => {
+      if (session?.user) {
+        setAuthUser(session.user);
+        useGarageStore.getState().syncWithServer().catch(() => {});
+      }
+    });
   }, []);
+
+  useEffect(() => {
+    if (!hasHydrated) return;
+    try {
+      window.localStorage.setItem('motocommerce_cart_v1', JSON.stringify(cartItems));
+    } catch {
+      // Ignorar errores de cuota.
+    }
+  }, [cartItems, hasHydrated]);
 
   useEffect(() => {
     return observeMobileErgonomics();
@@ -1143,6 +1175,14 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
             <a href="#catalogo" className="transition hover:text-[#C8F135]">
               Catálogo
             </a>
+            <Link href="/orders" className="transition hover:text-[#C8F135]">
+              Mis pedidos
+            </Link>
+            {(authUser?.role === 'ADMIN' || authUser?.role === 'SELLER') && (
+              <Link href="/admin" className="font-bold text-[#C8F135] transition hover:underline">
+                Admin
+              </Link>
+            )}
             <a href="#faq" className="transition hover:text-[#C8F135]">
               Preguntas
             </a>
@@ -2004,6 +2044,9 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
             <a href="#catalogo" className="hover:text-[#C8F135]">
               Catálogo
             </a>
+            <Link href="/orders" className="hover:text-[#C8F135]">
+              Mis pedidos
+            </Link>
             <a href="#faq" className="hover:text-[#C8F135]">
               FAQ
             </a>
@@ -2014,6 +2057,9 @@ export function GarageBarAndCatalog(props?: GarageBarAndCatalogProps) {
       <CheckoutDrawer
         open={isDrawerOpen}
         items={cartItems}
+        authUser={authUser}
+        onRequireAuth={() => setIsAuthOpen(true)}
+        onOrderCreated={(orderNumber) => notify(`Orden ${orderNumber} creada con éxito.`)}
         onClose={() => setIsDrawerOpen(false)}
         onUpdateQuantity={handleUpdateCartQuantity}
         onRemoveItem={handleRemoveCartItem}

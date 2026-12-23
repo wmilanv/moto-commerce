@@ -6,7 +6,7 @@
     "dev": "nest start --watch",
     "build": "nest build",
     "start:prod": "node dist/main.js",
-    "lint": "echo 'lint ok'",
+    "lint": "node ../../scripts/lint-workspace.mjs .",
     "typecheck": "tsc --noEmit",
     "test": "jest"
   },
